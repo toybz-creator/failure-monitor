@@ -1,0 +1,24 @@
+{
+  "name": "failure-monitor-workspace",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "test": "node --test packages/failure-monitor/test/*.test.js apps/failure-monitor-forge/test/*.test.js",
+    "website": "next dev apps/failure-monitor-website",
+    "website:build": "next build apps/failure-monitor-website"
+  },
+  "dependencies": {
+    "next": "^16.5.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

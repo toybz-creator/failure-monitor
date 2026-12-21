@@ -1,0 +1,10 @@
+{
+  "name": "confluencebridge-failure-monitor-forge",
+  "private": true,
+  "version": "0.1.0",
+  "dependencies": {
+    "@forge/api": "^8.6.1",
+    "@forge/kvs": "^2.1.5",
+    "@forge/llm": "^1.1.2"
+  }
+}

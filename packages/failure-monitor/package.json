@@ -1,0 +1,45 @@
+{
+  "name": "@toybz/failure-monitor",
+  "version": "0.1.0",
+  "main": "src/index.js",
+  "types": "src/index.d.ts",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT",
+  "description": "Group recurring application failures into actionable Jira issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/toybz-creator/failure-monitor.git",
+    "directory": "packages/failure-monitor"
+  },
+  "homepage": "https://github.com/toybz-creator/failure-monitor#readme",
+  "bugs": {
+    "url": "https://github.com/toybz-creator/failure-monitor/issues"
+  },
+  "keywords": [
+    "jira",
+    "atlassian",
+    "monitoring",
+    "errors",
+    "forge"
+  ],
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "require": "./src/index.js",
+      "default": "./src/index.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
