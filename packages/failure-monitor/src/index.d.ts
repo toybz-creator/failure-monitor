@@ -13,3 +13,8 @@ export interface Monitor {
 }
 export const monitor: Monitor;
 export function createMonitor(): Monitor;
+export type FailureMonitor = Monitor;
+export const failureMonitor: FailureMonitor;
+export function createFailureMonitor(): FailureMonitor;
+export function duration(value: string): number;
+export function sanitize(value: unknown): string;

@@ -3,9 +3,13 @@
   "private": true,
   "version": "0.1.0",
   "scripts": {
-    "test": "node --test packages/failure-monitor/test/*.test.js apps/failure-monitor-forge/test/*.test.js",
+    "test": "node --test packages/failure-monitor/test/*.test.js packages/failure-monitor/test/*.test.mjs apps/failure-monitor-forge/test/*.test.js",
     "website": "next dev apps/failure-monitor-website",
-    "website:build": "next build apps/failure-monitor-website"
+    "website:build": "next build apps/failure-monitor-website",
+    "example:test": "node --test examples/express/test/*.test.js",
+    "docs:sync": "node scripts/sync-readmes.mjs",
+    "docs:check": "node scripts/sync-readmes.mjs --check",
+    "types:check": "tsc --noEmit --strict --skipLibCheck --module nodenext --moduleResolution nodenext --target es2022 packages/failure-monitor/test/types.mts packages/failure-monitor/test/types.cts"
   },
   "dependencies": {
     "next": "^16.5.0",

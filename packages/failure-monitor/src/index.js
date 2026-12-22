@@ -56,7 +56,7 @@ function createMonitor({send = (...args) => fetch(...args), now = Date.now, uuid
     if (!group) { group = {events:[]}; groups.set(code, group); }
     group.events = group.events.filter(e => e.time > time - entry.windowMs);
     const id = context.executionId ? String(context.executionId) : uuid();
-    if (!group.events.some(e => e.id === id)) group.events.push({id,time,operation:sanitize(context.operation),message:sanitize(error?.message ?? error)});
+    if (!group.events.some(e => e.id === id)) group.events.push({id,time,operation:sanitize(context.operation),type:sanitize(context.type),message:sanitize(error?.message ?? error)});
     if (group.events.length < entry.definition.threshold.count) return;
     if (!group.report) {
       group.report = {version:1, reportId:uuid(), service:config.service, environment:config.environment,
@@ -83,4 +83,5 @@ function createMonitor({send = (...args) => fetch(...args), now = Date.now, uuid
   }
   return {init, track, capture, flush:() => Promise.all([...pending])};
 }
-module.exports = {createMonitor, monitor:createMonitor(), duration, sanitize};
+const failureMonitor = createMonitor();
+module.exports = {failureMonitor, createFailureMonitor:createMonitor, monitor:failureMonitor, createMonitor, duration, sanitize};

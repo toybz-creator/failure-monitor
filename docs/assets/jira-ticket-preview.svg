@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="510" viewBox="0 0 900 510" role="img" aria-labelledby="title desc">
+  <title id="title">Illustrative Failure Monitor Jira ticket</title>
+  <desc id="desc">An example ticket showing a recurring payment failure, evidence and investigation sections.</desc>
+  <rect width="900" height="510" rx="20" fill="#f3f4f6"/>
+  <rect x="28" y="25" width="844" height="460" rx="14" fill="#fff" stroke="#d8dce4"/>
+  <g font-family="Arial, sans-serif">
+    <text x="54" y="57" fill="#536176" font-size="13" font-weight="700">ILLUSTRATIVE JIRA TICKET PREVIEW</text>
+    <text x="54" y="93" fill="#1854aa" font-size="16" font-weight="700">PAY-123</text>
+    <text x="54" y="128" fill="#172b4d" font-size="24" font-weight="700">[production] payments-api PAYMENT_ERROR recurring failures</text>
+    <rect x="54" y="147" width="150" height="28" rx="5" fill="#ffebd2"/>
+    <text x="65" y="166" fill="#994500" font-size="14" font-weight="700">failure-monitor</text>
+    <rect x="214" y="147" width="170" height="28" rx="5" fill="#ffebe6"/>
+    <text x="225" y="166" fill="#ae2e24" font-size="14" font-weight="700">PAYMENT_ERROR</text>
+    <path d="M54 194H844" stroke="#dfe1e6"/>
+    <text x="54" y="226" fill="#172b4d" font-size="19" font-weight="700">Investigation summary</text>
+    <text x="54" y="251" fill="#44546f" font-size="16">Repeated payment reconciliation failures were reported. Review the evidence below.</text>
+    <text x="54" y="292" fill="#172b4d" font-size="19" font-weight="700">Observed impact</text>
+    <g fill="#44546f" font-size="16">
+      <text x="64" y="319">•  Service: payments-api</text>
+      <text x="64" y="344">•  Environment: production</text>
+      <text x="64" y="369">•  Occurrences: 3</text>
+      <text x="64" y="394">•  Operation: reconcile-payments</text>
+    </g>
+    <text x="54" y="435" fill="#172b4d" font-size="19" font-weight="700">Failure evidence</text>
+    <text x="64" y="461" fill="#44546f" font-size="16">•  Payment provider timed out</text>
+  </g>
+</svg>

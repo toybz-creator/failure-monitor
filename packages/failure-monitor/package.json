@@ -1,10 +1,10 @@
 {
   "name": "@toybz/failure-monitor",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "main": "src/index.js",
   "types": "src/index.d.ts",
   "scripts": {
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js test/*.test.mjs"
   },
   "engines": {
     "node": ">=22"
@@ -34,9 +34,15 @@
   ],
   "exports": {
     ".": {
-      "types": "./src/index.d.ts",
-      "require": "./src/index.js",
-      "default": "./src/index.js"
+      "import": {
+        "types": "./src/index.d.mts",
+        "default": "./src/index.mjs"
+      },
+      "require": {
+        "types": "./src/index.d.ts",
+        "default": "./src/index.js"
+      },
+      "default": "./src/index.mjs"
     }
   },
   "publishConfig": {
