@@ -1,4 +1,5 @@
 'use client';
+import { directInstallUrl, marketplaceUrl } from './links';
 import { useState } from 'react';
 
 const example = 'failureMonitor.track({\n  code: "PAYMENT_ERROR",\n  threshold: { count: 3, window: "10m" },\n  owner: { accountId: "jira-account-id" }\n});';
@@ -63,7 +64,7 @@ export default function Home() {
   return <>
     <header><nav className="nav wrap">
       <a className="brand" href="#"><span className="logo">✳</span> Failure Monitor</a>
-      <div className="navlinks"><a href="#workflow">Workflow</a><a href="#demo">Live demo</a><a href="#quickstart">Quick start</a><a href={githubUrl}>GitHub</a><a href={npmUrl}>npm</a></div>
+      <div className="navlinks"><a href="#workflow">Workflow</a><a href="#demo">Live demo</a><a href="#quickstart">Quick start</a><a href="/docs/">Documentation</a><a href={githubUrl}>GitHub</a><a href={npmUrl}>npm</a></div>
       <a className="smallbutton" href="#demo">Try the demo ↗</a>
     </nav></header>
     <main>
@@ -108,11 +109,11 @@ export default function Home() {
         <p className="fine">This browser demo simulates the workflow locally. It does not create Jira issues.</p>
       </div></section>
       <section id="quickstart" className="section wrap"><div className="eyebrow">DEVELOPER QUICK START</div>
-        <div className="quick"><div><h2>Configure once. Capture anywhere.</h2><p><a href={'https://developer.atlassian.com/console/install/7eb2ae95-584d-4363-ab4f-c75f16005955?signature=AYABeGeUPNeXZbkq%2FKpwNmGkWnkAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBbQzG9DF%2F3Ya3AX7mdMYLAQAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDNidTCPqmDly%2FKf8QQIBEIA7A8HYzGWNo91AIL%2B6yNKQDmEn39e%2FM2L0OBOLfvjBq3eAK0RErNtusGMy%2BtkGfcOEavQ8yK2M8zw%2BU%2FcAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgGHaswS6aFuT9yX9AL%2BbFxjAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMJAJ%2FBH9UhwCGPf6bAgEQgDue9VNCLKZz0pMVSaGyMy4LCyejgbcY8tufPNSrm%2B0lAN6yIYImWrKMLePvJ60g1ykAiuywHwoFx4ZYFgAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAaCjmsJo3lc7rjMQXiwwTL4AAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyN5vgskpvQtGs8SrQCARCAO6GtNKRUo5MMuNGcSc720pbh0%2Bj1ANeb7w2e8XOIZ74vzscOI%2BXH%2F2xwYtCqblvLPmbCp96Mw9vc8E8UAgAAAAAMAAAQAAAAAAAAAAAAAAAAAJP6kyrwCeMlYttnp3UrCAz%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJyhnzIcrh7WxYiR7e7J%2B0RnqGZfPLarbHvoCd7QbsXm2GMN8eb8zeNZ5%2FFCLPq8wo7C1gNFpe9zsftalKePGlxQpI%3D&product=jira'}>Install Failure Monitor for Jira</a>, then initialize the SDK at startup, register a failure code in your feature module and capture errors where they occur.</p></div>
+        <div className="quick"><div><h2>Configure once. Capture anywhere.</h2><p><a href={marketplaceUrl}>Check the Marketplace listing</a> or use the <a href={directInstallUrl}>direct installation link</a> if available. Then initialize the SDK at startup, register a failure code in your feature module and capture errors where they occur.</p></div>
           <div className="code"><button onClick={async()=>{try {await navigator.clipboard.writeText(example);setCopied(true);setTimeout(()=>setCopied(false),1800);} catch {setCopied(false);}}}>{copied?'Copied':'Copy'}</button><pre>{example}</pre></div>
         </div>
       </section>
     </main>
-    <footer><div className="wrap"><span>✳ Failure Monitor · ConfluenceBridge</span><span className="footer-links"><a href={githubUrl}>GitHub</a><a href={npmUrl}>npm package</a><a href="#quickstart">SDK quick start ↑</a></span></div></footer>
+    <footer><div className="wrap"><span>✳ Failure Monitor · ConfluenceBridge</span><span className="footer-links"><a href="/docs/">Documentation</a><a href={marketplaceUrl}>Marketplace</a><a href={directInstallUrl}>Direct install (if enabled)</a><a href={githubUrl}>GitHub</a><a href={npmUrl}>npm package</a><a href="/docs/">Full documentation</a><a href="#quickstart">SDK quick start ↑</a></span></div></footer>
   </>;
 }
