@@ -22,13 +22,10 @@ When a payment provider times out once, a retry might be enough. When it fails t
 
 **Site administrator** — [Install Failure Monitor for Jira](https://developer.atlassian.com/console/install/7eb2ae95-584d-4363-ab4f-c75f16005955?signature=AYABeGeUPNeXZbkq%2FKpwNmGkWnkAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBbQzG9DF%2F3Ya3AX7mdMYLAQAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDNidTCPqmDly%2FKf8QQIBEIA7A8HYzGWNo91AIL%2B6yNKQDmEn39e%2FM2L0OBOLfvjBq3eAK0RErNtusGMy%2BtkGfcOEavQ8yK2M8zw%2BU%2FcAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgGHaswS6aFuT9yX9AL%2BbFxjAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMJAJ%2FBH9UhwCGPf6bAgEQgDue9VNCLKZz0pMVSaGyMy4LCyejgbcY8tufPNSrm%2B0lAN6yIYImWrKMLePvJ60g1ykAiuywHwoFx4ZYFgAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAaCjmsJo3lc7rjMQXiwwTL4AAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyN5vgskpvQtGs8SrQCARCAO6GtNKRUo5MMuNGcSc720pbh0%2Bj1ANeb7w2e8XOIZ74vzscOI%2BXH%2F2xwYtCqblvLPmbCp96Mw9vc8E8UAgAAAAAMAAAQAAAAAAAAAAAAAAAAAJP6kyrwCeMlYttnp3UrCAz%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJyhnzIcrh7WxYiR7e7J%2B0RnqGZfPLarbHvoCd7QbsXm2GMN8eb8zeNZ5%2FFCLPq8wo7C1gNFpe9zsftalKePGlxQpI%3D&product=jira). Choose **Get app**. Select the correct Jira site, review the requested permissions and install the app.
 
-**Project administrator** — Open the target project, then choose **Space settings → Apps → Failure Monitor**.
+**Project administrator** — Open **Get started** and select the project you administer. You can also use **Project settings → Apps → Failure Monitor**.
 
-1. Enter the service name (for example, `payments-api`) and confirm the project key. For example, if your issues look like `PAY-123`, the project key is `PAY`.
-2. Select an issue type the project supports. Choose the statuses that mean the problem has been fixed. Most teams select **Done**. Leave In Progress out if you want reports to keep updating an issue during investigation.
-3. Choose whether to enable Forge AI summaries for this service, then select **Create connection**.
-4. Copy the connection key into your team's secret manager or environment variable. Give the developer access to that secret and share the project key and service name. The key is shown only once.
-5. To check Jira permissions before integrating the SDK, choose **Send test report to Jira** and **Confirm test issue**. This creates a real test issue or returns its existing key. Select **Hide key** after saving the secret.
+Select **Generate API key**. Advanced settings let you change the suggested issue type and fixed statuses. Copy the key immediately and store it as a secret. Use **Send test report to Jira** and confirm to create a real test issue. AI drafting is controlled by the app operator.
+
 
 
 ## 2. Install the SDK and add your credentials
@@ -39,14 +36,13 @@ Run this in your Express application's directory.
 npm install @toybz/failure-monitor
 ```
 
-Add these two values to your server's environment variables. Replace the placeholders with the values from step 1.
+Add the key to your server’s secret environment variables. Replace the placeholder with the key from step 1.
 
 ```dotenv
 FAILURE_MONITOR_API_KEY=your-connection-key
-JIRA_PROJECT_KEY=PAY
 ```
 
-The connection key tells the SDK where to send reports and authenticates the service. The project key confirms the destination. You can share a project key with teammates. Keep the connection key private and out of Git, logs and browser code.
+The key includes the Forge endpoint and Jira project connection. No separate Jira project key, Forge URL or Jira API token is required. Keep the key private and out of Git, logs and browser code.
 
 ## 3. Initialize Failure Monitor when Express starts
 
@@ -64,7 +60,6 @@ failureMonitor.init({
   environment: process.env.NODE_ENV || 'development',
   apiKey: process.env.FAILURE_MONITOR_API_KEY,
   defaults: {
-    jira: { projectKey: process.env.JIRA_PROJECT_KEY },
     threshold: { count: 3, window: '10m' }
   },
   onReportingError: error => console.warn('Failure report delivery failed', error.message)
@@ -80,7 +75,7 @@ app.post('/payments/reconcile', async (req, res) => {
 app.listen(3000);
 ```
 
-Use the service name you registered in Jira. Set the environment correctly so staging and production failures stay separate. If you already have a payment route, keep your existing authentication and error handling.
+Set the service name in your application code. Set the environment correctly so staging and production failures stay separate. If you already have a payment route, keep your existing authentication and error handling.
 
 ## 4. Capture failures in your payment service
 
@@ -156,10 +151,10 @@ Jira assigns the issue key. After the threshold is reached, the SDK sends subseq
 
 | Option | Meaning |
 | --- | --- |
-| `service` | Required service name registered in Jira |
+| `service` | Required service name set in application code |
 | `environment` | Required environment name used to separate reports |
-| `apiKey` | Required connection key for this service and project |
-| `defaults.jira.projectKey` | Required Jira project key |
+| `apiKey` | Required project connection key |
+| `defaults.jira.projectKey` | Optional project consistency check |
 | `appName` | Optional display name, up to 40 characters. Defaults to Failure Monitor |
 | `showLabels` | Set to `false` to omit all issue labels, including custom labels |
 | `defaults.threshold` | Default count and time window. The SDK uses 10 failures in 30 minutes when omitted |
@@ -210,7 +205,7 @@ The SDK also exports `duration(window)` to convert a time window to milliseconds
 | --- | --- |
 | No issue appeared | Check that distinct executions failed in the same process and time window. Search the project for an existing issue with the same code |
 | The issue appears in search but is missing from the board | Check board filters, sprint membership and status mapping |
-| Reporting returned 401 or 403 | Check the connection key, service name and project key together. Ask a project administrator whether the key was revoked |
+| Reporting returned 401 or 403 | Check the connection key and the selected Jira project. Ask a project administrator whether the key was revoked |
 | Reporting returned 400 | Check issue type, priority, labels and status settings against the project configuration |
 | Reporting returned 429 | The project can create up to 10 issues per minute. Wait a minute before retrying |
 | Reporting returned 409 or 503 | Check Jira for an existing issue before retrying. If the error persists, share the time, failure code and HTTP status with support |

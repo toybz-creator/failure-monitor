@@ -8,6 +8,13 @@ modules:
       function: receive
       response:
         type: dynamic
+  jira:adminPage:
+    - key: failure-get-started
+      title: Failure Monitor setup
+      resource: settings-ui
+      resolver:
+        function: settings
+      useAsGetStarted: true
   jira:projectSettingsPage:
     - key: failure-settings
       title: Failure Monitor

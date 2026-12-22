@@ -60,3 +60,19 @@ test('reports subsequent occurrences after reaching the threshold',async()=>{
   assert.equal(reports[0].appName,'Task Alert');
   assert.equal(reports[0].showLabels,false);
 });
+
+test('project-scoped key works without endpoint or Jira project configuration',async()=>{
+  const reports=[];
+  const endpoint='https://test.webtrigger.atlassian.app/public/test';
+  const key='fm1.'+Buffer.from(endpoint).toString('base64url')+'.10-'+'a'.repeat(24)+'.'+'b'.repeat(43);
+  const monitor=createMonitor({send:async(url,options)=>{
+    assert.equal(url,endpoint);
+    reports.push(JSON.parse(options.body));
+    return {ok:true};
+  }});
+  monitor.init({service:'payments-api',environment:'production',apiKey:key});
+  await monitor.track({code:'PAYMENT_ERROR',threshold:{count:1,window:'1m'}}).capture(Error('timeout'));
+  assert.equal(reports[0].service,'payments-api');
+  assert.equal(reports[0].jira.projectKey,undefined);
+  assert.throws(()=>monitor.track({code:'OTHER',jira:{projectKey:'OTHER'}}));
+});

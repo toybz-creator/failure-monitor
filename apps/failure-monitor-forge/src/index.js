@@ -19,7 +19,7 @@ async function readIssue(id,projectId) {
 }
 function validate(report) {
   return report && report.version === 1 && typeof report.reportId === 'string' && report.reportId.length <= 100 &&
-    typeof report.service === 'string' && report.service.length <= 100 &&
+    typeof report.service === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$/.test(report.service) &&
     typeof report.environment === 'string' && report.environment.length <= 100 &&
     /^[A-Z][A-Z0-9_-]{0,79}$/.test(report.code) && Number.isSafeInteger(report.count) &&
     report.count > 0 && Number.isFinite(Date.parse(report.firstSeen)) &&
@@ -74,10 +74,10 @@ exports.receive = async event => {
   try { r = JSON.parse(event.body); } catch { return reply(400,{error:'Invalid JSON'}); }
   if (!validate(r)) return reply(400,{error:'Invalid report'});
   const {project,projectId,service,issueType}=connection;
-  if (r.jira?.projectKey!==project || r.service!==service) return reply(403,{error:'Destination not allowed'});
+  if ((r.jira?.projectKey && r.jira.projectKey!==project) || (service && r.service!==service)) return reply(403,{error:'Destination not allowed'});
 
   const allowedPriorities=['Highest','High','Medium','Low','Lowest'];
-  if(r.jira.issueType && r.jira.issueType!==issueType) return reply(400,{error:'Unsupported issue type'});
+  if(r.jira?.issueType && r.jira.issueType!==issueType) return reply(400,{error:'Unsupported issue type'});
   r.samples=r.samples.map(({operation,message})=>({operation:operation||'',message}));
   const labels = r.jira?.labels || [];
   if ((r.jira?.priority && !allowedPriorities.includes(r.jira.priority)) ||
@@ -130,7 +130,7 @@ exports.receive = async event => {
         return reply(200,{status:!freshEpisode(r,resolved) ? 'stale_report' : 'rearm',fixedAt:resolved || null,issueKey:previous.issueKey});
       }
     }
-    const summary = r.environment==='connection-test' && r.code==='CONNECTION_TEST' ? '[Failure Monitor] Connection test for '+service : '[FAILURE ALERT] '+r.code.replace(/_/g,'-')+' task is failing recurrently in the '+r.service+' service';
+    const summary = r.environment==='connection-test' && r.code==='CONNECTION_TEST' ? '[Failure Monitor] Connection test for '+r.service : '[FAILURE ALERT] '+r.code.replace(/_/g,'-')+' task is failing recurrently in the '+r.service+' service';
     // Only new issues consume a creation slot. Each project has its own budget.
     const minute=Math.floor(Date.now()/60000);
     let reserved=false;
@@ -147,7 +147,7 @@ exports.receive = async event => {
       return reply(429,{error:'Creation limit reached'});
     }
     let generated=null;
-    if (connection.ai) {
+    if (connection.aiPolicy === 'internal' ? process.env.ENABLE_AI === 'true' : connection.ai) {
       try {
         await kvs.set('draft-'+projectId+'-'+Math.floor(Date.now()/60000),true,
           {keyPolicy:'FAIL_IF_EXISTS',ttl:{value:2,unit:'MINUTES'}});

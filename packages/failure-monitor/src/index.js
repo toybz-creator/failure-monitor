@@ -22,7 +22,7 @@ function createMonitor({send = (...args) => fetch(...args), now = Date.now, uuid
       return [input.endpoint,input.apiKey];
     }
     const match=/^fm1\.([A-Za-z0-9_-]+)\.(\d+-[a-f0-9]{24}\.[A-Za-z0-9_-]{43})$/.exec(input.apiKey);
-    if (!match || input.endpoint || !input.defaults?.jira?.projectKey) throw Error('Invalid connection settings');
+    if (!match || input.endpoint) throw Error('Invalid connection settings');
     const url=new URL(Buffer.from(match[1],'base64url').toString());
     const valid=/^[a-z0-9-]+\.webtrigger\.atlassian\.app$/.test(url.hostname) && /^\/public\/[\w-]+$/.test(url.pathname) ||
       /^[a-z0-9-]+\.hello\.atlassian-dev\.net$/.test(url.hostname) && /^\/x1\/[\w-]+$/.test(url.pathname);
@@ -51,7 +51,7 @@ function createMonitor({send = (...args) => fetch(...args), now = Date.now, uuid
     if (!Number.isSafeInteger(threshold.count) || threshold.count < 1 || threshold.count > 10000) throw new Error('Invalid threshold');
     const windowMs = duration(threshold.window);
     const jira = {...config.defaults?.jira, ...def.jira};
-    if(config.apiKey.startsWith('fm1.') && jira.projectKey!==config.defaults.jira.projectKey) throw Error('Project override rejected');
+    if(config.apiKey.startsWith('fm1.') && jira.projectKey!==config.defaults?.jira?.projectKey) throw Error('Project override rejected');
     const owner = {...config.defaults?.owner, ...def.owner};
     const lifecycle = {...config.defaults?.lifecycle, ...def.lifecycle};
     if (owner.accountId && typeof owner.accountId !== 'string') throw new Error('Invalid owner');

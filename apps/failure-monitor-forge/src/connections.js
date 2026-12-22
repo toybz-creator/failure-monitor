@@ -23,7 +23,23 @@ async function userRead(route) {
 }
 
 async function settings({context,payload}) {
-  const id = String(context.extension?.project?.id);
+  const contextProject = context.extension?.project?.id;
+  if (payload.action === 'projects' && !contextProject) {
+    if (!context.accountId) throw Error('Account required');
+    const projects = [];
+    for (let start = 0; ; ) {
+      const page = await userRead(api.route`/rest/api/3/project/search?startAt=${start}&maxResults=50`);
+      for (const project of page.values || []) {
+        if (!/^\d+$/.test(String(project.id))) continue;
+        const grants = await userRead(api.route`/rest/api/3/mypermissions?projectId=${project.id}&permissions=ADMINISTER_PROJECTS`);
+        if (grants.permissions?.ADMINISTER_PROJECTS?.havePermission === true) projects.push({id:String(project.id),key:project.key,name:project.name});
+      }
+      if (page.isLast || !page.values?.length || start + page.values.length >= page.total) break;
+      start += page.values.length;
+    }
+    return {projects};
+  }
+  const id = String(contextProject ?? payload.projectId);
   if (!context.accountId || !/^\d+$/.test(id)) throw Error('Project required');
   const grants = await userRead(api.route`/rest/api/3/mypermissions?projectId=${id}&permissions=ADMINISTER_PROJECTS`);
   if (grants.permissions?.ADMINISTER_PROJECTS?.havePermission !== true) throw Error('Project administrator required');
@@ -38,7 +54,7 @@ async function settings({context,payload}) {
     const now=new Date().toISOString();
     const result=await require('./index').receive({headers,body:JSON.stringify({
       version:1,reportId:randomBytes(16).toString('hex'),code:'CONNECTION_TEST',count:1,
-      service:row.service,environment:'connection-test',jira:{projectKey:project.key},
+      service:row.service || 'connection-test',environment:'connection-test',jira:{projectKey:project.key},
       firstSeen:now,lastSeen:now,samples:[{operation:'Connection check',message:'Synthetic test from Jira settings'}]
     })});
     const response=JSON.parse(result.body);
@@ -66,14 +82,14 @@ async function settings({context,payload}) {
     })));
     return {project:project.key,types,keys};
   }
-  const {service,issueType,fixed,ai}=payload;
+  const {issueType,fixed}=payload;
   const type = types.find(t=>t.name===issueType);
-  if (payload.action!=='create' || typeof service!=='string' || !/^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$/.test(service) ||
-      !type || !Array.isArray(fixed) || !fixed.length || !fixed.every(x=>type.statuses.some(s=>s.id===x))) throw Error('Check service, type and fixed statuses');
+  if (payload.action!=='create' ||
+      !type || !Array.isArray(fixed) || !fixed.length || !fixed.every(x=>type.statuses.some(s=>s.id===x))) throw Error('Check issue type and fixed statuses');
   const endpoint = await api.webTrigger.getUrl('failure-receiver');
   const keyId = randomBytes(12).toString('hex');
   const token = id+'-'+keyId+'.'+randomBytes(32).toString('base64url');
-  const row = {id:keyId,projectId:id,project:project.key,service,issueType,fixed,ai:ai===true,
+  const row = {id:keyId,projectId:id,project:project.key,issueType,fixed,aiPolicy:'internal',
     created:new Date().toISOString(),verifier:digest(token).toString('hex')};
   await kvs.set(base+keyId,row,{keyPolicy:'FAIL_IF_EXISTS'});
   return {key:'fm1.'+Buffer.from(endpoint).toString('base64url')+'.'+token};

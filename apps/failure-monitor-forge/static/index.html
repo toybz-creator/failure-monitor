@@ -1,13 +1,27 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><title>Failure Monitor</title>
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Failure Monitor</title>
 <link rel="stylesheet" href="style.css">
-<main><h1>Failure Monitor</h1><p id="status" role="status">Checking project permissions…</p>
+<main>
+<h1>Set up Failure Monitor</h1>
+<p role="status" id="status">Checking project permissions…</p>
+<section id="selection" hidden>
+<label>Jira project <select id="project"><option value="">Select a project</option></select></label>
+<button id="continue" disabled>Continue</button>
+</section>
 <form hidden>
-<label>Service name<input id="service" placeholder="payments-api" required maxlength="100"></label>
+<p>Generate a key for this Jira project. Set your service name and environment in your application code.</p>
+<details><summary>Advanced settings</summary>
 <label>Issue type<select id="type"></select></label>
 <fieldset><legend>Fixed statuses</legend><div id="fixed"></div></fieldset>
-<label><input type="checkbox" id="ai"> Use Forge AI to summarize error samples</label>
-<button>Create connection</button></form>
-<section id="secret" hidden><strong>Save this key now. It is shown once.</strong>
-<textarea aria-label="Connection key" readonly></textarea><button id="test">Send test report to Jira</button> <button id="hide">Hide key</button></section>
-<h2>Connections</h2><p>To rotate a key, create a replacement for the same service. Confirm delivery before revoking the old key.</p>
-<div id="keys"></div></main><script src="bundle.js"></script></html>
+</details>
+<button>Generate API key</button>
+</form>
+<section id="secret" hidden>
+<strong>Save this key now. It is shown once.</strong>
+<textarea aria-label="API key" readonly></textarea>
+<button id="copy">Copy key</button> <button id="test">Send test report to Jira</button> <button id="hide">Hide key</button>
+<p>Set FAILURE_MONITOR_API_KEY in your application environment. The key includes the endpoint and project connection.</p>
+</section>
+<h2>Connections</h2><p>Generate a replacement key and verify delivery before revoking the old key.</p>
+<div id="keys"></div>
+</main><script src="bundle.js"></script></html>

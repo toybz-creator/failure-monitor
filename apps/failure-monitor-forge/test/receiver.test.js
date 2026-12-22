@@ -44,11 +44,10 @@ test('only project admins can issue or revoke keys',async()=>{
   admin=false; await assert.rejects(create);
   await assert.rejects(settings({context,payload:{action:'revoke',id:'a'.repeat(24)}}));
 });
-test('wrong installation, service, project, revoked and legacy keys fail before Jira access',async()=>{
+test('wrong installation, project, revoked and legacy keys fail before Jira access',async()=>{
   const key=await create(), original=data;
   data=new Map();await create();assert.equal((await send(key)).statusCode,401);
   data=original;
-  assert.equal((await send(key,{service:'other'})).statusCode,403);
   assert.equal((await send(key,{jira:{projectKey:'OTHER'}})).statusCode,403);
   assert.equal((await send(key,{samples:[null]})).statusCode,400);
   assert.equal((await send('test')).statusCode,401);
@@ -71,4 +70,27 @@ test('reuses reopened issue, suppresses old evidence, links fresh episode',async
   fixed=false;assert.equal((await send(key)).statusCode,200);fixed=true;
   assert.equal((await send(key,{reportId:'new',firstSeen:'2026-01-03',lastSeen:'2026-01-03'})).statusCode,201);
   assert.equal(writes.length,3); assert.equal(writes[2].type.name,'Relates');
+});
+
+test('project keys accept SDK service names without a project key',async()=>{
+  const key=await create();
+  assert.equal((await send(key,{service:'other',jira:undefined})).statusCode,201);
+  assert.equal(writes[0].fields.project.id,'10');
+  assert.equal((await send(key,{service:'bad service'})).statusCode,400);
+});
+test('existing service-bound keys remain restricted',async()=>{
+  const key=await create();
+  const row=data.get('connection-10-'+key.split('.')[0].slice(3));
+  row.service='pay';
+  assert.equal((await send(key,{service:'other'})).statusCode,403);
+  assert.equal((await send(key)).statusCode,201);
+});
+test('Get started cannot issue a key for a project without admin permission',async()=>{
+  const globalContext={accountId:'user',extension:{}};
+  admin=false;
+  await assert.rejects(settings({context:globalContext,payload:{action:'create',projectId:'10',issueType:'Bug',fixed:['3']}}));
+  await assert.rejects(settings({context:globalContext,payload:{action:'create',projectId:'../other',issueType:'Bug',fixed:['3']}}));
+  admin=true;
+  const result=await settings({context:globalContext,payload:{action:'create',projectId:'10',issueType:'Bug',fixed:['3']}});
+  assert.match(result.key,/^fm1\./);
 });
