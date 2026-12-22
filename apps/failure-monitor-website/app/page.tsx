@@ -109,11 +109,11 @@ export default function Home() {
         <p className="fine">This browser demo simulates the workflow locally. It does not create Jira issues.</p>
       </div></section>
       <section id="quickstart" className="section wrap"><div className="eyebrow">DEVELOPER QUICK START</div>
-        <div className="quick"><div><h2>Configure once. Capture anywhere.</h2><p><a href={marketplaceUrl}>Check the Marketplace listing</a> or use the <a href={directInstallUrl}>direct installation link</a> if available. Then initialize the SDK at startup, register a failure code in your feature module and capture errors where they occur.</p></div>
+        <div className="quick"><div><h2>Configure once. Capture anywhere.</h2><p>Use the <a href={directInstallUrl}>Jira installation link</a> or check the <a href={marketplaceUrl}>Marketplace listing</a>. Then initialize the SDK at startup, register a failure code in your feature module and capture errors where they occur.</p></div>
           <div className="code"><button onClick={async()=>{try {await navigator.clipboard.writeText(example);setCopied(true);setTimeout(()=>setCopied(false),1800);} catch {setCopied(false);}}}>{copied?'Copied':'Copy'}</button><pre>{example}</pre></div>
         </div>
       </section>
     </main>
-    <footer><div className="wrap"><span>✳ Failure Monitor · ConfluenceBridge</span><span className="footer-links"><a href="/docs/">Documentation</a><a href={marketplaceUrl}>Marketplace</a><a href={directInstallUrl}>Direct install (if enabled)</a><a href={githubUrl}>GitHub</a><a href={npmUrl}>npm package</a><a href="/docs/">Full documentation</a><a href="#quickstart">SDK quick start ↑</a></span></div></footer>
+    <footer><div className="wrap"><span>✳ Failure Monitor · ConfluenceBridge</span><span className="footer-links"><a href="/docs/">Documentation</a><a href={marketplaceUrl}>Marketplace</a><a href={directInstallUrl}>Install via Forge</a><a href={githubUrl}>GitHub</a><a href={npmUrl}>npm package</a><a href="/docs/">Full documentation</a><a href="#quickstart">SDK quick start ↑</a></span></div></footer>
   </>;
 }

@@ -99,7 +99,7 @@ export default function Documentation() {
           <p>Before starting, you need a Jira Cloud site, a project, a site administrator to install the app, a project administrator to connect it, and Node.js 22 or newer.</p>
         </section>
         <section id="jira"><h2>Connect Jira</h2>
-          <ol><li>Check the <a href={marketplaceUrl}>Atlassian Marketplace listing</a> for availability. If direct distribution is enabled, use the <a href={directInstallUrl}>direct installation link</a>. Marketplace submission can disable direct installation.</li>
+          <ol><li>Open the <a href={directInstallUrl}>Codegeist Jira installation link</a> and select your site as a site administrator. The <a href={marketplaceUrl}>Marketplace listing</a> remains available for public distribution when approved.</li>
           <li>After installation, open Get started or Project settings → Apps → Failure Monitor. Select the project you administer.</li>
           <li>Choose Generate API key. Advanced settings allow a suggested issue type and fixed statuses. Copy the key immediately and store it in your server’s secret environment.</li>
           <li>Use Send test report to Jira to verify delivery. This can create a real Jira issue, so use a test project when appropriate.</li></ol>
