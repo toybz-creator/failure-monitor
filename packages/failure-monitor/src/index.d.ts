@@ -4,7 +4,7 @@ export interface Context { operation?: string; type?: string; executionId?: stri
 export interface Owner { accountId: string }
 export interface Lifecycle { fixedStatusIds?: string[]; onRecurrence?: 'create_issue' }
 export interface Definition { code: string; threshold?: Threshold; jira?: Partial<JiraOptions>; owner?: Owner; lifecycle?: Lifecycle }
-export interface Config { onReportingError?: (error: unknown) => void; service: string; environment: string; endpoint: string; apiKey: string; defaults?: { threshold?: Threshold; jira?: Partial<JiraOptions>; owner?: Owner; lifecycle?: Lifecycle } }
+export interface Config { onReportingError?: (error: unknown) => void; service: string; environment: string; endpoint?: string; appName?: string; showLabels?: boolean; apiKey: string; defaults?: { threshold?: Threshold; jira?: Partial<JiraOptions>; owner?: Owner; lifecycle?: Lifecycle } }
 export interface Monitor {
   init(config: Config): void;
   track(definition: Definition): { capture(error: unknown, context?: Context): Promise<void> };

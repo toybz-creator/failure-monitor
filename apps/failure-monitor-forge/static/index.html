@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Failure Monitor</title>
+<link rel="stylesheet" href="style.css">
+<main><h1>Failure Monitor</h1><p id="status" role="status">Checking project permissions…</p>
+<form hidden>
+<label>Service name<input id="service" placeholder="payments-api" required maxlength="100"></label>
+<label>Issue type<select id="type"></select></label>
+<fieldset><legend>Fixed statuses</legend><div id="fixed"></div></fieldset>
+<label><input type="checkbox" id="ai"> Use Forge AI to summarize error samples</label>
+<button>Create connection</button></form>
+<section id="secret" hidden><strong>Save this key now. It is shown once.</strong>
+<textarea aria-label="Connection key" readonly></textarea><button id="test">Send test report to Jira</button> <button id="hide">Hide key</button></section>
+<h2>Connections</h2><p>To rotate a key, create a replacement for the same service. Confirm delivery before revoking the old key.</p>
+<div id="keys"></div></main><script src="bundle.js"></script></html>

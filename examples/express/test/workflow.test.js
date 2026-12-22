@@ -25,7 +25,7 @@ test('Express failures qualify and send one report to the receiver', async () =>
     cwd: new URL('..', import.meta.url),
     env: {
       ...process.env, PORT: String(port), NODE_ENV: 'test',
-      FAILURE_MONITOR_URL: 'http://127.0.0.1:' + receiver.address().port,
+      TEST_RECEIVER_URL: 'http://127.0.0.1:' + receiver.address().port,
       FAILURE_MONITOR_API_KEY: 'test-token', JIRA_PROJECT_KEY: 'PAY'
     },
     stdio: ['ignore', 'pipe', 'pipe']

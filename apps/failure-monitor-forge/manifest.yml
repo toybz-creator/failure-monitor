@@ -8,15 +8,20 @@ modules:
       function: receive
       response:
         type: dynamic
-    - key: monitor-diagnostics
-      function: diagnostics
-      response:
-        type: dynamic
+  jira:projectSettingsPage:
+    - key: failure-settings
+      title: Failure Monitor
+      resource: settings-ui
+      resolver:
+        function: settings
   function:
     - key: receive
       handler: index.receive
-    - key: diagnostics
-      handler: index.diagnostics
+    - key: settings
+      handler: settings.handler
+resources:
+  - key: settings-ui
+    path: static
 permissions:
   scopes:
     - storage:app

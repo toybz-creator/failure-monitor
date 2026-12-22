@@ -9,12 +9,27 @@ function duration(value) {
   return ms;
 }
 function sanitize(value) {
-  return String(value ?? '').replace(/(bearer\s+)[^\s,;]+/gi, '$1[redacted]')
+  return String(value ?? '').replace(/fm1\.[\w-]+\.\d+-[a-f0-9]{24}\.[\w-]{43}/g, '[redacted]')
+    .replace(/(bearer\s+)[^\s,;]+/gi, '$1[redacted]')
     .replace(/(token|password|secret|api[_-]?key|authorization)\s*[:=]\s*[^\s,;]+/gi, '$1=[redacted]')
     .replace(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi, '[redacted]').slice(0, 500);
 }
 function createMonitor({send = (...args) => fetch(...args), now = Date.now, uuid = randomUUID} = {}) {
-  let config;
+  let config, endpoint, credential;
+  function connect(input) {
+    if (!input.apiKey?.startsWith('fm1.')) {
+      if (!input.endpoint) throw Error('Use a connection key from Jira project settings');
+      return [input.endpoint,input.apiKey];
+    }
+    const match=/^fm1\.([A-Za-z0-9_-]+)\.(\d+-[a-f0-9]{24}\.[A-Za-z0-9_-]{43})$/.exec(input.apiKey);
+    if (!match || input.endpoint || !input.defaults?.jira?.projectKey) throw Error('Invalid connection settings');
+    const url=new URL(Buffer.from(match[1],'base64url').toString());
+    const valid=/^[a-z0-9-]+\.webtrigger\.atlassian\.app$/.test(url.hostname) && /^\/public\/[\w-]+$/.test(url.pathname) ||
+      /^[a-z0-9-]+\.hello\.atlassian-dev\.net$/.test(url.hostname) && /^\/x1\/[\w-]+$/.test(url.pathname);
+    if (!valid || url.protocol!=='https:' || url.port || url.username || url.password || url.search || url.hash)
+      throw Error('Invalid Forge destination');
+    return [url.href,match[2]];
+  }
   const registry = new Map();
   const groups = new Map();
   const pending = new Set();
@@ -23,16 +38,20 @@ function createMonitor({send = (...args) => fetch(...args), now = Date.now, uuid
       if (JSON.stringify(config) !== JSON.stringify(input)) throw new Error('Conflicting initialization');
       return;
     }
-    if (!input.service || !input.environment || !input.endpoint || !input.apiKey) throw new Error('Missing monitor configuration');
+    if (input.appName !== undefined && (typeof input.appName !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9 -]{0,39}$/.test(input.appName))) throw new Error('Invalid app name');
+    if (input.showLabels !== undefined && typeof input.showLabels !== 'boolean') throw new Error('Invalid label visibility');
+    if (!input.service || !input.environment || !input.apiKey) throw new Error('Missing monitor configuration');
+    [endpoint,credential]=connect(input);
     config = {...structuredClone({...input, onReportingError:undefined}), onReportingError:input.onReportingError};
   }
   function track(def) {
     if (!config) throw new Error('Initialize monitor first');
-    if (!/^[A-Z][A-Z0-9_]{0,79}$/.test(def.code)) throw new Error('Invalid failure code');
+    if (!/^[A-Z][A-Z0-9_-]{0,79}$/.test(def.code)) throw new Error('Invalid failure code');
     const threshold = {...{count:10,window:'30m'}, ...config.defaults?.threshold, ...def.threshold};
     if (!Number.isSafeInteger(threshold.count) || threshold.count < 1 || threshold.count > 10000) throw new Error('Invalid threshold');
     const windowMs = duration(threshold.window);
     const jira = {...config.defaults?.jira, ...def.jira};
+    if(config.apiKey.startsWith('fm1.') && jira.projectKey!==config.defaults.jira.projectKey) throw Error('Project override rejected');
     const owner = {...config.defaults?.owner, ...def.owner};
     const lifecycle = {...config.defaults?.lifecycle, ...def.lifecycle};
     if (owner.accountId && typeof owner.accountId !== 'string') throw new Error('Invalid owner');
@@ -54,25 +73,51 @@ function createMonitor({send = (...args) => fetch(...args), now = Date.now, uuid
     const time = now();
     let group = groups.get(code);
     if (!group) { group = {events:[]}; groups.set(code, group); }
-    group.events = group.events.filter(e => e.time > time - entry.windowMs);
+    if (!group.activated) group.events = group.events.filter(e => e.time > time - entry.windowMs);
     const id = context.executionId ? String(context.executionId) : uuid();
-    if (!group.events.some(e => e.id === id)) group.events.push({id,time,operation:sanitize(context.operation),type:sanitize(context.type),message:sanitize(error?.message ?? error)});
-    if (group.events.length < entry.definition.threshold.count) return;
-    if (!group.report) {
-      group.report = {version:1, reportId:uuid(), service:config.service, environment:config.environment,
-        code, count:group.events.length, firstSeen:new Date(group.events[0].time).toISOString(),
-        lastSeen:new Date(time).toISOString(), threshold:entry.definition.threshold,
-        jira:entry.definition.jira, owner:entry.definition.owner, lifecycle:entry.definition.lifecycle, samples:group.events.slice(-20).map(e => ({...e,time:new Date(e.time).toISOString()}))};
+    if (!group.activated) group.ids=new Set(group.events.map(e=>e.id));
+    if (!group.ids) group.ids = new Set();
+    if (!group.ids.has(id)) {
+      if (group.ids.size>=10000) group.ids.delete(group.ids.values().next().value);
+      group.ids.add(id);
+      if (group.events.length>=10000) group.events.shift();
+      group.events.push({id,time,operation:sanitize(context.operation),type:sanitize(context.type),message:sanitize(error?.message ?? error)});
     }
-    const report = group.report;
+    if (!group.activated && group.events.length < entry.definition.threshold.count) {
+      // Bound deduplication to the current threshold window.
+      group.ids = new Set(group.events.map(e=>e.id));
+      return;
+    }
+    group.activated = true;
     if (group.sending) return group.sending;
     const task = (async () => {
       try {
-        const response = await send(config.endpoint, {method:'POST', headers:{'content-type':'application/json',authorization:'Bearer '+config.apiKey},
-          body:JSON.stringify(report), signal:AbortSignal.timeout(10000)});
-        if (!response.ok) throw new Error('Report HTTP '+response.status);
-        group.events = group.events.filter(e => e.time > time);
-        group.report = undefined;
+        while (group.events.length || group.report) {
+          if (!group.report) {
+            const batch = group.events.splice(0);
+            group.report = {version:1, reportId:uuid(), service:config.service, environment:config.environment,
+              appName:config.appName, showLabels:config.showLabels, code, count:batch.length,
+              firstSeen:new Date(batch[0].time).toISOString(), lastSeen:new Date(batch[batch.length-1].time).toISOString(),
+              threshold:entry.definition.threshold, jira:entry.definition.jira, owner:entry.definition.owner,
+              lifecycle:entry.definition.lifecycle, samples:batch.slice(-20).map(e=>({...e,time:new Date(e.time).toISOString()}))};
+          }
+          const response = await send(endpoint, {redirect:'error',method:'POST', headers:{'content-type':'application/json',authorization:'Bearer '+credential},
+            body:JSON.stringify(group.report, (field, value) => field === 'id' ? undefined : value), signal:AbortSignal.timeout(10000)});
+          if (!response.ok) throw new Error('Report HTTP '+response.status);
+          const result = typeof response.json === 'function' ? await response.json().catch(()=>null) : null;
+          if (['rearm','stale_report'].includes(result?.status)) {
+            const batch = group.report;
+            const cutoff = Date.parse(result.fixedAt);
+            const recovered = Number.isFinite(cutoff) ? batch.samples.filter(e=>Date.parse(e.time)>cutoff)
+              .map(e=>({...e,time:Date.parse(e.time)})) : [];
+            group.events = [...recovered,...group.events].sort((a,b)=>a.time-b.time);
+            group.ids = new Set(group.events.map(e=>e.id));
+            group.report = undefined;
+            group.activated = false;
+            break;
+          }
+          group.report = undefined;
+        }
       } catch (error) {
         try { config.onReportingError?.(error); } catch {}
       } finally { group.sending = undefined; }
@@ -83,5 +128,5 @@ function createMonitor({send = (...args) => fetch(...args), now = Date.now, uuid
   }
   return {init, track, capture, flush:() => Promise.all([...pending])};
 }
-const failureMonitor = createMonitor();
-module.exports = {failureMonitor, createFailureMonitor:createMonitor, monitor:failureMonitor, createMonitor, duration, sanitize};
+const failureMonitor=createMonitor();
+module.exports={failureMonitor,monitor:failureMonitor,createFailureMonitor:createMonitor,createMonitor,duration,sanitize};

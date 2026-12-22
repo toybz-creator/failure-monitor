@@ -11,3 +11,4 @@ next-env.d.ts
 .DS_Store
 *.pem
 *.key
+/apps/failure-monitor-forge/static/bundle.js

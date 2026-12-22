@@ -1,338 +1,221 @@
-# Failure Monitor
+# Failure Monitor for Jira
 
-Turn recurring application failures into actionable Jira investigations. Register a meaningful failure code in your application, capture errors as they happen, and let the Forge receiver create or reuse a Jira issue when the threshold is reached.
+When a payment provider times out once, a retry might be enough. When it fails three times in ten minutes, your team may need to investigate. Failure Monitor groups those failures and opens a Jira issue with the affected operation, time range and error samples.
 
-[GitHub repository](https://github.com/toybz-creator/failure-monitor) · [npm package](https://www.npmjs.com/package/@toybz/failure-monitor)
-
-![Illustrative preview of a Failure Monitor Jira issue](https://raw.githubusercontent.com/toybz-creator/failure-monitor/main/docs/assets/jira-ticket-preview.svg)
-
-The illustration shows the information in a report. Jira's actual rendering depends on your site and issue view.
+[SDK on npm](https://www.npmjs.com/package/@toybz/failure-monitor) · [Source on GitHub](https://github.com/toybz-creator/failure-monitor)
 
 ## How it works
 
-```mermaid
-flowchart LR
-  A[Express service] -->|Capture failures| B[SDK threshold]
-  B -->|Qualified report| C[Forge receiver]
-  C --> D{Existing active Jira issue?}
-  D -->|Yes| E[Reuse issue]
-  D -->|No, new episode| F[Create Jira issue]
-```
+1. Your Jira administrator connects a project to Failure Monitor.
+2. A developer registers a failure code, such as `PAYMENT_ERROR`, and a threshold in the service.
+3. The SDK counts distinct failed executions. Once the threshold is reached, it sends a report to the connected Jira app.
+4. Failure Monitor checks whether the same service, environment and error code already have an active issue in that project. It updates the existing issue or creates a new one.
 
-The SDK groups related causes under a code such as `PAYMENT_ERROR`. The receiver checks the stored Jira issue and its status. An active issue is reused. A fresh episode after the configured fixed status can create a linked issue.
 
-## Prerequisites
+## What you need
 
-- Node.js 22 or newer and npm
-- A Jira Cloud site and a project where the Forge app can browse and create issues
-- An Atlassian developer account with permission to deploy and install Forge apps on that site
-- The Jira project key and, if needed, the status IDs that count as fixed
+- A Jira Cloud site and a project where you want issues to appear.
+- A Jira site administrator to install the app and a project administrator to connect the project. If your team already has a connection key, skip to step 2.
+- A Node.js 22 or newer service and a secure place to store application secrets.
 
-This guide sets up a development installation for your own Jira site. The receiver currently uses one token and one allowed project per Forge environment. For multiple independent customers, provision per-installation credentials and configuration first.
+## 1. Connect your Jira project
 
-## 1. Install the SDK
+**Site administrator** — [Install Failure Monitor for Jira](https://developer.atlassian.com/console/install/7eb2ae95-584d-4363-ab4f-c75f16005955?signature=AYABeGeUPNeXZbkq%2FKpwNmGkWnkAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBbQzG9DF%2F3Ya3AX7mdMYLAQAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDNidTCPqmDly%2FKf8QQIBEIA7A8HYzGWNo91AIL%2B6yNKQDmEn39e%2FM2L0OBOLfvjBq3eAK0RErNtusGMy%2BtkGfcOEavQ8yK2M8zw%2BU%2FcAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgGHaswS6aFuT9yX9AL%2BbFxjAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMJAJ%2FBH9UhwCGPf6bAgEQgDue9VNCLKZz0pMVSaGyMy4LCyejgbcY8tufPNSrm%2B0lAN6yIYImWrKMLePvJ60g1ykAiuywHwoFx4ZYFgAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAaCjmsJo3lc7rjMQXiwwTL4AAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyN5vgskpvQtGs8SrQCARCAO6GtNKRUo5MMuNGcSc720pbh0%2Bj1ANeb7w2e8XOIZ74vzscOI%2BXH%2F2xwYtCqblvLPmbCp96Mw9vc8E8UAgAAAAAMAAAQAAAAAAAAAAAAAAAAAJP6kyrwCeMlYttnp3UrCAz%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJyhnzIcrh7WxYiR7e7J%2B0RnqGZfPLarbHvoCd7QbsXm2GMN8eb8zeNZ5%2FFCLPq8wo7C1gNFpe9zsftalKePGlxQpI%3D&product=jira). Choose **Get app**. Select the correct Jira site, review the requested permissions and install the app.
 
-In your Express application, install the SDK and Express if it is not already installed.
+**Project administrator** — Open the target project, then choose **Space settings → Apps → Failure Monitor**.
 
-```sh
-npm install @toybz/failure-monitor express
-npm pkg set type=module
-```
+1. Enter the service name (for example, `payments-api`) and confirm the project key. For example, if your issues look like `PAY-123`, the project key is `PAY`.
+2. Select an issue type the project supports. Choose the statuses that mean the problem has been fixed. Most teams select **Done**. Leave In Progress out if you want reports to keep updating an issue during investigation.
+3. Choose whether to enable Forge AI summaries for this service, then select **Create connection**.
+4. Copy the connection key into your team's secret manager or environment variable. Give the developer access to that secret and share the project key and service name. The key is shown only once.
+5. To check Jira permissions before integrating the SDK, choose **Send test report to Jira** and **Confirm test issue**. This creates a real test issue or returns its existing key. Select **Hide key** after saving the secret.
 
-The package exports an ES module entry point for `import` and a CommonJS entry point for existing `require` applications. The examples use `import`. The exported JavaScript name is `failureMonitor` because a hyphen cannot appear in a JavaScript variable name.
 
-The `type=module` setting applies to the whole application. In an existing CommonJS project, review its module configuration first or use `.mjs` files for the example.
+## 2. Install the SDK and add your credentials
 
-## 2. Set up the Jira Forge app
-
-The SDK sends qualified reports to the Forge app's web trigger. The Forge app owns the Jira permissions and creates issues as the app.
-
-Clone the repository and enter the Forge app directory.
+Run this in your Express application's directory.
 
 ```sh
-git clone https://github.com/toybz-creator/failure-monitor.git
-cd failure-monitor/apps/failure-monitor-forge
-npm ci
-npm install -g @forge/cli
-forge login
-forge register
+npm install @toybz/failure-monitor
 ```
 
-Register your own app when prompted. The checked-in manifest has no app ID so Forge can write the ID for your registration. Follow Atlassian's [Forge getting started guide](https://developer.atlassian.com/platform/forge/getting-started/) if you need a developer site or login credentials.
-
-Set the environment variables for the development environment. Replace `PAY` with your Jira project key.
-
-```sh
-forge variables set -e development JIRA_PROJECT_KEY PAY
-forge variables set -e development JIRA_ISSUE_TYPE Bug
-forge variables set --encrypt -e development MONITOR_TOKEN
-```
-
-The last command prompts for a strong, randomly generated secret. Save the same value in your application's secret manager. It is the shared reporting key for this integration. It is separate from an Atlassian API token. Never commit it or put it in browser code.
-
-To treat particular Jira statuses as fixed, set their numeric status IDs. Use IDs from your project's workflow, separated by commas.
-
-```sh
-forge variables set -e development JIRA_FIXED_STATUS_IDS 10002
-```
-
-The example ID is illustrative. Check your workflow's actual status IDs. If you omit this setting, the receiver uses Jira's Done category and resolution date. A fixed status without a recorded transition time cannot start a new episode.
-
-Deploy and install the app.
-
-```sh
-forge deploy -e development
-forge install -e development
-```
-
-Select your Jira site and Jira when prompted. The app needs permission to browse projects, create issues, and read users when an owner is requested. Check the project's permission scheme and required fields if creation fails.
-
-Create the report endpoint for that installation.
-
-```sh
-forge webtrigger create -e development --functionKey receive
-```
-
-Select the Jira installation when prompted and copy the URL. Store it securely alongside the token. The Forge web trigger is publicly reachable, and the receiver checks the bearer token. See the [Forge web trigger guide](https://developer.atlassian.com/platform/forge/cli-reference/webtrigger/) and [variable reference](https://developer.atlassian.com/platform/forge/cli-reference/variables-set/).
-
-### Optional AI drafting
-
-The receiver uses a structured code-generated description by default. To enable Forge LLM drafting, configure a model available to your app.
-
-```sh
-forge variables set -e development ENABLE_AI true
-forge variables set -e development FORGE_LLM_MODEL claude-haiku-5-5
-```
-
-Check model availability and Forge usage charges for your environment. The receiver falls back to its template if drafting fails. Forge variables are specific to each environment, so configure them separately when deploying to production.
-
-## 3. Configure your Express application
-
-Create a local `.env` file in your Express project. Keep it out of Git. Use the URL and shared token from the previous step.
+Add these two values to your server's environment variables. Replace the placeholders with the values from step 1.
 
 ```dotenv
-FAILURE_MONITOR_URL=https://your-forge-web-trigger
-FAILURE_MONITOR_API_KEY=your-shared-secret
+FAILURE_MONITOR_API_KEY=your-connection-key
 JIRA_PROJECT_KEY=PAY
-PORT=3000
 ```
 
-Add `.env` to `.gitignore`. In a deployed application, inject these values through your platform's secret configuration.
+The connection key tells the SDK where to send reports and authenticates the service. The project key confirms the destination. You can share a project key with teammates. Keep the connection key private and out of Git, logs and browser code.
 
-### Initialize once
+## 3. Initialize Failure Monitor when Express starts
 
-Create `src/config/failure-monitor.js`. This module configures the shared instance before feature modules register their failure codes.
+In `src/app.js`, initialize the SDK before registering your routes. This example uses Express 5 and assumes your application loads its environment variables at startup.
 
 ```js
+import express from 'express';
 import { failureMonitor } from '@toybz/failure-monitor';
+import { registerPaymentService } from './services/payments.js';
 
-const { FAILURE_MONITOR_URL, FAILURE_MONITOR_API_KEY, JIRA_PROJECT_KEY } = process.env;
-if (!FAILURE_MONITOR_URL || !FAILURE_MONITOR_API_KEY || !JIRA_PROJECT_KEY) {
-  throw new Error('Set FAILURE_MONITOR_URL, FAILURE_MONITOR_API_KEY and JIRA_PROJECT_KEY');
-}
+const app = express();
 
 failureMonitor.init({
   service: 'payments-api',
   environment: process.env.NODE_ENV || 'development',
-  endpoint: FAILURE_MONITOR_URL,
-  apiKey: FAILURE_MONITOR_API_KEY,
+  apiKey: process.env.FAILURE_MONITOR_API_KEY,
   defaults: {
-    threshold: { count: 3, window: '10m' },
-    jira: { projectKey: JIRA_PROJECT_KEY, issueType: 'Bug', labels: ['payments'] }
+    jira: { projectKey: process.env.JIRA_PROJECT_KEY },
+    threshold: { count: 3, window: '10m' }
   },
-  onReportingError: error => console.warn('Failure report delivery failed:', error.message)
+  onReportingError: error => console.warn('Failure report delivery failed', error.message)
 });
 
-export { failureMonitor };
+const reconcilePayments = registerPaymentService();
+
+app.post('/payments/reconcile', async (req, res) => {
+  await reconcilePayments();
+  res.sendStatus(204);
+});
+
+app.listen(3000);
 ```
 
-This configuration qualifies three distinct executions in ten minutes. Use a higher threshold for noisy operations and choose a window that matches the failure rate you want to investigate.
+Use the service name you registered in Jira. Set the environment correctly so staging and production failures stay separate. If you already have a payment route, keep your existing authentication and error handling.
 
-### Register and capture in a service
+## 4. Capture failures in your payment service
 
-Create `src/services/payments.js`. Import the configured instance so initialization happens before registration.
+In `src/services/payments.js`, replace the provider import with your existing payment integration.
 
 ```js
-import { failureMonitor } from '../config/failure-monitor.js';
+import { randomUUID } from 'node:crypto';
+import { failureMonitor } from '@toybz/failure-monitor';
+import { paymentProvider } from '../providers/payments.js';
 
-const paymentFailure = failureMonitor.track({
-  code: 'PAYMENT_ERROR'
-});
+export function registerPaymentService() {
+  const paymentFailure = failureMonitor.track({ code: 'PAYMENT_ERROR' });
 
-export async function reconcilePayments({ executionId, cause }) {
-  try {
-    // Replace these simulated failures with your payment provider call.
-    if (cause === 'timeout') throw new Error('Payment provider timed out');
-    if (cause === 'forbidden') throw new Error('Payment provider returned HTTP 403');
-    if (cause === 'server') throw new Error('Payment provider returned HTTP 500');
-    return { reconciled: true };
-  } catch (error) {
-    await paymentFailure.capture(error, {
-      operation: 'reconcile-payments',
-      type: 'request',
-      executionId
-    });
-    throw error;
-  }
+  return async function reconcilePayments(executionId = randomUUID()) {
+    try {
+      return await paymentProvider.reconcile();
+    } catch (error) {
+      await paymentFailure.capture(error, {
+        operation: 'reconcile-payments',
+        type: 'request',
+        executionId
+      });
+      throw error;
+    }
+  };
 }
 ```
 
-The same code groups timeouts and HTTP failures for investigation. The original error is rethrown after capture. Delivery failures go to `onReportingError` and do not replace the application error.
+Both files import the same SDK instance. Calling the registration function after `init()` ensures the settings are available when the service registers its code. Rethrowing the original error lets Express handle the failed request as usual.
 
-### Run the local demonstration
+For background jobs, pass the job ID as the execution ID and use `background_job` as the type. Reuse the same ID for retries you want counted once. Give each independent execution a different ID.
 
-Create `src/app.js`.
+## 5. Check the resulting Jira issue
 
-```js
-import express from 'express';
-import { randomUUID } from 'node:crypto';
-import { reconcilePayments } from './services/payments.js';
+Verify the connection in a test project or staging environment. With the settings above, the first two failed executions stay in the service. The third distinct failure within ten minutes triggers a report.
 
-const app = express();
-app.use(express.json());
+An example issue in a development environment might look like this.
 
-app.post('/demo/payments/reconcile', async (req, res) => {
-  const cause = req.body?.cause || 'timeout';
-  if (!['timeout', 'forbidden', 'server', 'success'].includes(cause)) {
-    return res.status(400).json({ error: 'Unsupported demo cause' });
-  }
-  try {
-    const result = await reconcilePayments({ executionId: randomUUID(), cause });
-    res.json(result);
-  } catch {
-    res.status(500).json({ error: 'Payment reconciliation failed' });
-  }
-});
+> **PAY-123 · [FAILURE ALERT] PAYMENT-ERROR task is failing recurrently in the payments-api service**
+>
+> **Observed impact**
+> Three failed executions of `reconcile-payments` between 10:02 and 10:09 UTC.
+>
+> **Failure evidence**
+> - 10:02 — Payment provider timed out
+> - 10:05 — Payment provider returned HTTP 403
+> - 10:09 — Payment provider timed out
+>
+> **Suggested investigation**
+> Check the provider response logs and verify the permissions used by the payment service.
 
-app.listen(Number(process.env.PORT || 3000), '127.0.0.1');
-```
+Jira assigns the issue key. After the threshold is reached, the SDK sends subsequent failures as they occur. While the issue is active, the app records the running count in the Jira issue property `failure-monitor-count`. The description stays as originally drafted so your team can edit it. An AI summary, when enabled, is a starting point for investigation. The captured evidence is available even when AI drafting is unavailable.
 
-Start the app with the local environment file.
+| When another report qualifies | What happens |
+| --- | --- |
+| The issue is in To Do or In Progress | The app reuses the active issue |
+| The issue was reopened before the next report | The app keeps the investigation on that issue |
+| The report includes failures from before the fix | The app suppresses the old report |
+| A full threshold of failures occurred after the fix | The app creates a new issue and attempts to link the previous one |
 
-```sh
-node --env-file=.env src/app.js
-```
+## SDK reference
 
-In another terminal, send three failures with different causes.
+| Method | When to use it |
+| --- | --- |
+| `failureMonitor.init(config)` | Once per process, before registering any codes |
+| `failureMonitor.track(definition)` | Register a code and receive a capture handle. Conflicting registrations for the same code throw an error |
+| `handle.capture(error, context)` | Record a failure through the handle returned by track |
+| `failureMonitor.capture(code, error, context)` | Record an error by its previously registered code |
+| `await failureMonitor.flush()` | Wait for deliveries already in progress during shutdown. This does not force a report below threshold |
+| `createFailureMonitor()` | Create an independent instance for a separate connection. Initialize it before use |
 
-```sh
-curl -X POST http://127.0.0.1:3000/demo/payments/reconcile -H 'Content-Type: application/json' -d '{"cause":"timeout"}'
-curl -X POST http://127.0.0.1:3000/demo/payments/reconcile -H 'Content-Type: application/json' -d '{"cause":"forbidden"}'
-curl -X POST http://127.0.0.1:3000/demo/payments/reconcile -H 'Content-Type: application/json' -d '{"cause":"server"}'
-```
+### Initialization options
 
-Each response is HTTP 500 because this route simulates a failed payment. After the third distinct execution, check the configured Jira project for an issue titled like `[development] payments-api PAYMENT_ERROR recurring failures`. Its description includes the count, time range and evidence. The labels include `failure-monitor` and `failure-PAYMENT_ERROR`.
+| Option | Meaning |
+| --- | --- |
+| `service` | Required service name registered in Jira |
+| `environment` | Required environment name used to separate reports |
+| `apiKey` | Required connection key for this service and project |
+| `defaults.jira.projectKey` | Required Jira project key |
+| `appName` | Optional display name, up to 40 characters. Defaults to Failure Monitor |
+| `showLabels` | Set to `false` to omit all issue labels, including custom labels |
+| `defaults.threshold` | Default count and time window. The SDK uses 10 failures in 30 minutes when omitted |
+| `defaults.jira` | Project and optional issue fields for your tracks |
+| `defaults.owner` | Optional assignee for new issues |
+| `defaults.lifecycle` | Optional fixed status settings approved by your project administrator |
+| `onReportingError` | Optional callback for delivery errors. Avoid logging credentials or raw reports |
 
-Send three more failures to see the receiver reuse the active issue. Move it to your configured fixed status and send a fresh set after that transition to create a linked issue. The demo route is for local testing. Remove it from production applications.
+### Customize one failure code
 
-The repository also includes a runnable copy in [examples/express](https://github.com/toybz-creator/failure-monitor/tree/main/examples/express). From that directory, copy `.env.example` to `.env`, fill in the values, run `npm ci`, then `npm start`.
-
-## 4. API reference
-
-### `failureMonitor.init(config)`
-
-Initialize the singleton once at startup. Repeated initialization must use the same configuration.
-
-| Option | Type | Description |
-| --- | --- | --- |
-| `service` | string | Required service name used in grouping and reports |
-| `environment` | string | Required environment name such as production |
-| `endpoint` | string | Required Forge report web trigger URL |
-| `apiKey` | string | Required shared secret matching `MONITOR_TOKEN` |
-| `defaults.threshold` | object | Optional count and window for all tracks |
-| `defaults.jira` | object | Optional Jira destination and issue fields |
-| `defaults.owner` | object | Optional Jira assignee account ID |
-| `defaults.lifecycle` | object | Optional fixed status IDs and recurrence policy |
-| `onReportingError` | function | Optional callback receiving a delivery error |
-
-### `failureMonitor.track(definition)`
-
-Register a failure code and return a handle with a `capture` method. A track overrides individual default fields.
-
-| Option | Type | Description |
-| --- | --- | --- |
-| `code` | string | Required uppercase identifier, up to 80 characters, starting with a letter; underscores and digits are allowed |
-| `threshold` | object | Optional `count` from 1 to 10000 and `window` such as `30s`, `10m` or `1h` |
-| `jira` | object | Optional Jira options described below |
-| `owner` | object | Optional `{ accountId: '...' }` for an assignable Jira user |
-| `lifecycle` | object | Optional `fixedStatusIds` and `onRecurrence: 'create_issue'` |
-
-The default threshold is 10 failures within 30 minutes. Supported window units are `ms`, `s`, `m` and `h`. A count and window must both be supplied when overriding `threshold`.
-
-### Jira options
-
-| Option | Type | Description |
-| --- | --- | --- |
-| `projectKey` | string | Jira project key; must match the receiver's `JIRA_PROJECT_KEY` |
-| `issueType` | string | Jira issue type name, such as Bug |
-| `labels` | string array | Additional labels containing letters, digits, underscores or hyphens |
-| `priority` | string | Jira priority name allowed by the receiver's priority allowlist |
-
-Set `JIRA_ALLOWED_ISSUE_TYPES` and `JIRA_ALLOWED_PRIORITIES` in Forge to allow overrides. Without a type allowlist, only `JIRA_ISSUE_TYPE` is allowed. Priority overrides are disabled until an allowlist is configured.
-
-### `failureMonitor.track({ code, ... }).capture(error, context)`
-
-Capture an error through the returned handle. The error may be an Error or another value with a useful message.
-
-| Context field | Type | Description |
-| --- | --- | --- |
-| `operation` | string | Name of the affected operation |
-| `type` | string | Optional execution type, such as request or background_job |
-| `executionId` | string | Stable identifier for one execution, used to avoid counting it twice |
-
-If no execution ID is supplied, the SDK generates one for each capture. The SDK also supports `await failureMonitor.capture('PAYMENT_ERROR', error, context)` after registration. Use `await failureMonitor.flush()` to wait for currently pending deliveries during shutdown.
-
-### Overrides and independent instances
+Use this definition in place of the simpler registration in step 4 if your payment workflow needs different settings.
 
 ```js
-import { failureMonitor, createFailureMonitor } from '@toybz/failure-monitor';
-
 const paymentFailure = failureMonitor.track({
-  code: 'PAYMENT_PROVIDER_ERROR',
+  code: 'PAYMENT_ERROR',
   threshold: { count: 5, window: '15m' },
-  jira: { labels: ['payments'] },
-  owner: { accountId: 'your-jira-account-id' },
-  lifecycle: { fixedStatusIds: ['10002'], onRecurrence: 'create_issue' }
+  jira: { issueType: 'Bug', priority: 'High', labels: ['payments'] },
+  owner: { accountId: 'your-jira-account-id' }
 });
-
-// Create a separate instance only when you need an independent configuration.
-const otherMonitor = createFailureMonitor();
 ```
 
-Initialize a separate instance before tracking on it. Status overrides must be included in the administrator's `JIRA_FIXED_STATUS_IDS`. Jira must consider the requested owner assignable to the project. The receiver creates the issue without that owner if verification fails and returns a warning.
+| Setting | How to choose it |
+| --- | --- |
+| `code` | Required. Start with an uppercase letter and use up to 80 uppercase letters, digits, hyphens or underscores |
+| `threshold.count` | An integer from 1 to 10,000 |
+| `threshold.window` | A positive whole number followed by ms, s, m or h. Set count and window together |
+| `jira.issueType` and `jira.priority` | Match the connection’s issue type. Use a project-supported priority among Highest, High, Medium, Low and Lowest |
+| `jira.labels` | Up to 20 labels, each 1–50 letters, digits, hyphens or underscores. A track's list replaces the default list |
+| `owner.accountId` | An assignable Jira user's account ID. If verification fails, the project can still receive an issue without that requested owner |
+| `lifecycle.fixedStatusIds` | Optional list of approved Jira status IDs as strings. Most teams can use their project settings |
+| `lifecycle.onRecurrence` | The supported policy is `create_issue` |
 
-## Operational notes
+Capture accepts an error and optional context. Use `operation` to name the work, `type` to describe how it runs and `executionId` to identify one attempt or job. The SDK generates an ID if you omit it. Avoid customer data in identifiers.
 
-- Counters live in each Node process and reset on restart. Multiple workers do not share counts. Choose thresholds with that limitation in mind.
-- Supply a stable execution ID for retries of the same job or request. Different executions should have different IDs.
-- The receiver groups by project, service, environment and failure code. The Jira status and stored issue association determine whether a new issue is needed.
-- Reports include recent samples and redact common credential patterns and email addresses from captured messages. Avoid passing sensitive values in error messages or operation names.
-- The SDK waits up to ten seconds for a report delivery. Failed delivery is retried on a later qualifying capture. Use the error callback for visibility.
-- The receiver keeps a storage lock after an uncertain Jira creation. Inspect Jira and the stored fingerprint before manually recovering the lock to avoid duplicate issues.
-- Native Jira labels do not have individual colors through the issue API. The description uses orange and red text for the monitor and code.
-- The preview above is illustrative. Your Jira workflow, permissions and report rendering can vary.
+The SDK also exports `duration(window)` to convert a time window to milliseconds and `sanitize(value)` to redact common credentials and truncate a message to 500 characters.
+
+## Security and delivery
+
+- Use a separate connection for each project and service. To rotate a key, issue a replacement, update your service, confirm delivery and revoke the old key. Revoke a suspected leaked key immediately.
+- Jira access follows your project's permission scheme. Review who can read created issues. Teams that need separate visibility should use separate projects with appropriate permissions.
+- Error samples may appear in Jira and be used for summaries. Send only safe messages. The SDK filters common credential patterns and email addresses, but custom secrets and personal data can still pass through.
+- Counts are held in memory per Node.js process. A restart clears them. Three workers with one failure each will not reach a threshold of three in one worker.
+- Awaiting a qualifying capture can add up to ten seconds of delivery time. Failed reports can be retried on a later qualifying capture. The SDK has no persistent delivery queue.
 
 ## Troubleshooting
 
-| Symptom | Check |
+| Symptom | What to check |
 | --- | --- |
-| No issue appears | Confirm the threshold was met in one process, the endpoint and token match, and the project key is allowed |
-| HTTP 401 from the receiver | Check that `FAILURE_MONITOR_API_KEY` matches `MONITOR_TOKEN` for the same Forge environment |
-| HTTP 403 | Check that the SDK project key matches `JIRA_PROJECT_KEY` |
-| HTTP 400 | Check issue type, labels, priority and fixed status ID allowlists |
-| HTTP 409 | Another report is processing or a lock needs recovery after an uncertain creation |
-| HTTP 503 | Inspect Forge logs and Jira permissions and required fields before retrying |
-| No AI summary | Check `ENABLE_AI`, model availability and Forge logs; the template remains available |
-| Owner missing | Check the Jira account ID and project assignment permissions |
+| No issue appeared | Check that distinct executions failed in the same process and time window. Search the project for an existing issue with the same code |
+| The issue appears in search but is missing from the board | Check board filters, sprint membership and status mapping |
+| Reporting returned 401 or 403 | Check the connection key, service name and project key together. Ask a project administrator whether the key was revoked |
+| Reporting returned 400 | Check issue type, priority, labels and status settings against the project configuration |
+| Reporting returned 429 | The project can create up to 10 issues per minute. Wait a minute before retrying |
+| Reporting returned 409 or 503 | Check Jira for an existing issue before retrying. If the error persists, share the time, failure code and HTTP status with support |
+| The issue has no requested owner | Confirm the account ID and ask your Jira administrator to check assignment permissions |
 
-Use `forge logs -e development` from the Forge app directory to investigate. Avoid sharing tokens, trigger URLs or raw sensitive logs in issue reports.
+When asking for help, omit connection keys, customer details and raw error payloads.
 
-## Develop the repository
-
-From the repository root, run `npm ci` and `npm test`. The Forge receiver is in `apps/failure-monitor-forge`, the SDK is in `packages/failure-monitor`, and the product site is in `apps/failure-monitor-website`. Run `npm run website` for the local website or `npm run website:build` for its static export.
-
-The website demo uses synthetic local data. The Forge installation is required for real Jira issue creation.
-
-## License
-
-MIT. See the [license](https://github.com/toybz-creator/failure-monitor/blob/main/LICENSE).
+[Express example](https://github.com/toybz-creator/failure-monitor/tree/main/examples/express) · [Support](https://github.com/toybz-creator/failure-monitor/issues) · [Data handling](https://github.com/toybz-creator/failure-monitor/blob/main/docs/privacy.md) · [Terms](https://github.com/toybz-creator/failure-monitor/blob/main/docs/terms.md)

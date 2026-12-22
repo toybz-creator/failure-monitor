@@ -21,12 +21,11 @@ test('only administrator approved status overrides are accepted',()=>{
   assert.throws(()=>lifecycleSettings({fixedStatusIds:['3']},'10002'));
   assert.throws(()=>lifecycleSettings({fixedStatusIds:[]},'10002'));
 });
-test('AI and fallback share evidence and colored labels',()=>{
-  const r={code:'PAYMENT_ERROR',service:'pay',environment:'prod',count:3,firstSeen:'a',lastSeen:'b',samples:[{message:'timeout'}]};
-  for(const draft of [null,'Generated summary']) {
-    const doc=JSON.stringify(description(r,draft));
-    assert.ok(doc.includes('timeout'));
-    assert.ok(doc.includes('#ff8b00'));
-    assert.ok(doc.includes('#de350b'));
+test('deterministic description uses styled app and code and observed count',()=>{
+  const r={appName:'Task Alert',code:'PAYMENT_ERROR',service:'pay',environment:'prod',count:30,
+    firstSeen:'2026-01-01T10:00:00Z',lastSeen:'2026-01-01T12:00:00Z',threshold:{window:'30m'}};
+  const doc=JSON.stringify(description(r));
+  for (const value of ['TASK ALERT','PAYMENT-ERROR','30','120 minutes','#ff8b00','#de350b','#216e4e','#c9378c','strong']) {
+    assert.ok(doc.includes(value),value);
   }
 });

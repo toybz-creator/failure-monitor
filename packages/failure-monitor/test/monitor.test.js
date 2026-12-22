@@ -44,3 +44,19 @@ test('owner and lifecycle overrides are included in reports',async()=>{
   assert.equal(report.owner.accountId,'feature');
   assert.deepEqual(report.lifecycle.fixedStatusIds,['10002']);
 });
+test('reports subsequent occurrences after reaching the threshold',async()=>{
+  const reports=[];
+  let time=Date.parse('2026-01-01T10:00:00Z');
+  const monitor=createMonitor({now:()=>time,send:async(url,options)=>{
+    reports.push(JSON.parse(options.body)); return {ok:true};
+  }});
+  monitor.init({service:'Backend',environment:'prod',endpoint:'https://example.com',apiKey:'test',
+    appName:'Task Alert',showLabels:false});
+  const track=monitor.track({code:'EMAIL_PROCESSING',threshold:{count:10,window:'30m'}});
+  for(let i=0;i<30;i++) { await track.capture('error'); time+=60000; }
+  // Threshold must be reached inside the configured window.
+  assert.equal(reports[0].count,10);
+  assert.equal(reports.reduce((n,r)=>n+r.count,0),30);
+  assert.equal(reports[0].appName,'Task Alert');
+  assert.equal(reports[0].showLabels,false);
+});

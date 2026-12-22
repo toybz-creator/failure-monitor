@@ -1,0 +1,6 @@
+body{font:15px/1.5 system-ui;color:var(--ds-text,#172b4d);margin:20px}
+main{max-width:740px}label,select,textarea,input:not([type=checkbox]){display:block;margin:10px 0}
+input,select,textarea,button,fieldset{padding:9px;border:1px solid #8993a4;border-radius:5px;font:inherit}
+textarea{width:95%;height:85px}button{cursor:pointer;background:#ab3600;color:white;border:none;padding:8px 16px}
+section,article{padding:16px 0;border-bottom:1px solid #aaa;overflow-wrap:anywhere}
+article button{margin-left:12px}button:disabled{opacity:.6}
